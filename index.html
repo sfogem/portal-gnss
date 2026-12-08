@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0e1621">
+<title>My Web Hub</title>
+<style>
+  :root {
+    --bg: #0e1621;
+    --card: #162231;
+    --card-h: #1c2c40;
+    --line: #263447;
+    --text: #e6edf5;
+    --muted: #8da0b5;
+    --acc: #2fc4b2;
+    --acc-txt: #06201c;
+    --bad: #ff7a7a;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+  }
+  /* Top App Bar */
+  .topbar {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(14, 22, 33, 0.94);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line);
+    padding: 12px 18px;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+  }
+  .logo {
+    display: flex; align-items: center; gap: 10px;
+    font-weight: 700; font-size: 1.1rem;
+  }
+  .logo span {
+    background: var(--acc); color: var(--acc-txt);
+    padding: 3px 9px; border-radius: 8px; font-size: 0.9rem;
+  }
+  .actions {
+    margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px;
+  }
+  button {
+    border: 1px solid var(--line); background: var(--card); color: var(--text);
+    padding: 8px 14px; border-radius: 10px; font: inherit; cursor: pointer;
+  }
+  button:hover { border-color: var(--acc); }
+  button.primary {
+    background: var(--acc); border-color: var(--acc);
+    color: var(--acc-txt); font-weight: 700;
+  }
+  button.sm { padding: 4px 8px; font-size: 0.78rem; border-radius: 7px; }
+  button.del:hover { border-color: var(--bad); color: var(--bad); }
+
+  /* Toolbar Carian & Kategori */
+  .container { max-width: 1040px; margin: 0 auto; padding: 18px; }
+  .toolbar {
+    display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px;
+  }
+  .toolbar input {
+    flex: 1; min-width: 220px; padding: 10px 14px;
+    border-radius: 10px; border: 1px solid var(--line);
+    background: var(--card); color: var(--text); font: inherit;
+  }
+  .toolbar input:focus { outline: 2px solid var(--acc); border-color: transparent; }
+  .cats { display: flex; flex-wrap: wrap; gap: 6px; }
+  .cat-btn {
+    padding: 7px 12px; border-radius: 99px; font-size: 0.82rem;
+    background: var(--card); color: var(--muted);
+  }
+  .cat-btn.on {
+    background: var(--acc); color: var(--acc-txt);
+    border-color: var(--acc); font-weight: 700;
+  }
+
+  /* Grid Kad Aplikasi */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 14px;
+  }
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 16px;
+    display: flex; flex-direction: column;
+    transition: transform 0.15s, border-color 0.15s;
+  }
+  .card:hover { transform: translateY(-2px); border-color: var(--acc); background: var(--card-h); }
+  .card-head {
+    display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;
+  }
+  .ico {
+    width: 42px; height: 42px; border-radius: 11px;
+    background: rgba(47, 196, 178, 0.14); color: var(--acc);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.3rem; font-weight: 700;
+  }
+  .tag {
+    font-size: 0.7rem; color: var(--muted); background: var(--bg);
+    padding: 3px 8px; border-radius: 6px; border: 1px solid var(--line);
+  }
+  .card h3 { margin: 0 0 6px; font-size: 1.05rem; }
+  .card p { margin: 0 0 14px; color: var(--muted); font-size: 0.84rem; flex: 1; }
+  .card-foot {
+    display: flex; justify-content: space-between; align-items: center;
+    padding-top: 10px; border-top: 1px solid var(--line); gap: 6px;
+  }
+  .open-link {
+    text-decoration: none; background: var(--acc); color: var(--acc-txt);
+    font-weight: 700; font-size: 0.82rem; padding: 6px 12px; border-radius: 8px;
+  }
+  .open-link:hover { opacity: 0.9; }
+
+  /* Modal Tambah / Edit */
+  dialog {
+    background: var(--card); color: var(--text);
+    border: 1px solid var(--line); border-radius: 16px;
+    padding: 20px; width: 92%; max-width: 440px;
+  }
+  dialog::backdrop { background: rgba(0, 0, 0, 0.7); }
+  dialog h2 { margin: 0 0 14px; font-size: 1.15rem; }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
+  .field input, .field textarea {
+    width: 100%; padding: 9px 11px; border-radius: 8px;
+    border: 1px solid var(--line); background: var(--bg);
+    color: var(--text); font: inherit;
+  }
+  .row2 { display: grid; grid-template-columns: 90px 1fr; gap: 10px; }
+  .modal-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+  .empty { text-align: center; color: var(--muted); padding: 40px 10px; grid-column: 1 / -1; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo"><span>HUB</span> My Web App</div>
+  <div class="actions">
+    <button class="primary" onclick="bukaModal()">＋ Tambah Website</button>
+    <button onclick="eksportData()">⬇ Backup</button>
+    <button onclick="document.getElementById('impFile').click()">📂 Restore</button>
+    <input type="file" id="impFile" accept=".json" style="display:none" onchange="importData(this)">
+  </div>
+</div>
+
+<div class="container">
+  <div class="toolbar">
+    <input type="search" id="cari" placeholder="Cari website atau pautan…" oninput="render()">
+    <div class="cats" id="katBar"></div>
+  </div>
+  <div class="grid" id="grid"></div>
+</div>
+
+<!-- Borang Tambah / Edit Website -->
+<dialog id="modal">
+  <form method="dialog" onsubmit="simpanItem(event)">
+    <h2 id="modalTajuk">Tambah Website Baharu</h2>
+    <input type="hidden" id="editId">
+    <div class="row2">
+      <div class="field">
+        <label>Ikon / Emoji</label>
+        <input id="fIkon" value="🌐" maxlength="4" required>
+      </div>
+      <div class="field">
+        <label>Kategori</label>
+        <input id="fKat" placeholder="cth: Ukur, Kerja, Sistem" required>
+      </div>
+    </div>
+    <div class="field">
+      <label>Nama Website / Aplikasi</label>
+      <input id="fNama" placeholder="cth: Analisis Ujian Peralatan GNSS" required>
+    </div>
+    <div class="field">
+      <label>URL / Pautan Penuh</label>
+      <input id="fUrl" type="url" placeholder="https://..." required>
+    </div>
+    <div class="field">
+      <label>Penerangan Ringkas (Pilihan)</label>
+      <textarea id="fDesc" rows="2" placeholder="Catatan ringkas fungsi website ini…"></textarea>
+    </div>
+    <div class="modal-btns">
+      <button type="button" onclick="document.getElementById('modal').close()">Batal</button>
+      <button type="submit" class="primary">Simpan</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+  var STORAGE_KEY = 'my_web_hub_v1';
+  var katAktif = 'Semua';
+
+  // Data awal lalai (anda boleh padam atau ubah terus dalam app)
+  var defaultData = [
+    {
+      id: 1,
+      ikon: '🛰️',
+      kat: 'GNSS & Ukur',
+      nama: 'Analisis Ujian Peralatan GNSS',
+      url: 'https://script.google.com',
+      desc: 'Kiraan sisihan piawai (σ), had outlier 3σ, RMS cerapan & laporan Excel.'
+    },
+    {
+      id: 2,
+      ikon: '📊',
+      kat: 'Rekod',
+      nama: 'Google Sheets Rekod Cerapan',
+      url: 'https://docs.google.com/spreadsheets',
+      desc: 'Simpanan data dan helaian laporan cerapan.'
+    }
+  ];
+
+  function getData() {
+    var raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(defaultData));
+      return defaultData;
+    }
+    return JSON.parse(raw);
+  }
+
+  function setData(list) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    render();
+  }
+
+  function render() {
+    var list = getData();
+    var q = document.getElementById('cari').value.toLowerCase().trim();
+
+    // Bina butang kategori automatik
+    var kats = ['Semua'];
+    list.forEach(function (x) {
+      if (x.kat && kats.indexOf(x.kat) === -1) kats.push(x.kat);
+    });
+    if (kats.indexOf(katAktif) === -1) katAktif = 'Semua';
+
+    document.getElementById('katBar').innerHTML = kats.map(function (k) {
+      return '<button class="cat-btn ' + (k === katAktif ? 'on' : '') + '" onclick="pilihKat(\'' + k.replace(/'/g, "\\'") + '\')">' + k + '</button>';
+    }).join('');
+
+    // Tapis senarai
+    var filtered = list.filter(function (x) {
+      var matchKat = katAktif === 'Semua' || x.kat === katAktif;
+      var matchQ = !q || x.nama.toLowerCase().includes(q) || x.kat.toLowerCase().includes(q) || (x.desc || '').toLowerCase().includes(q);
+      return matchKat && matchQ;
+    });
+
+    var grid = document.getElementById('grid');
+    if (!filtered.length) {
+      grid.innerHTML = '<div class="empty">Tiada website ditemui. Tekan <b>＋ Tambah Website</b> untuk mula menyimpan pautan anda.</div>';
+      return;
+    }
+
+    grid.innerHTML = filtered.map(function (item) {
+      return '<div class="card">' +
+        '<div class="card-head">' +
+          '<div class="ico">' + item.ikon + '</div>' +
+          '<span class="tag">' + item.kat + '</span>' +
+        '</div>' +
+        '<h3>' + item.nama + '</h3>' +
+        '<p>' + (item.desc || item.url) + '</p>' +
+        '<div class="card-foot">' +
+          '<a class="open-link" href="' + item.url + '" target="_blank" rel="noopener">Buka App ↗</a>' +
+          '<div>' +
+            '<button class="sm" onclick="editItem(' + item.id + ')">Edit</button> ' +
+            '<button class="sm del" onclick="padamItem(' + item.id + ')">Padam</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  function pilihKat(k) { katAktif = k; render(); }
+
+  function bukaModal() {
+    document.getElementById('modalTajuk').textContent = 'Tambah Website Baharu';
+    document.getElementById('editId').value = '';
+    document.getElementById('fIkon').value = '🌐';
+    document.getElementById('fKat').value = '';
+    document.getElementById('fNama').value = '';
+    document.getElementById('fUrl').value = '';
+    document.getElementById('fDesc').value = '';
+    document.getElementById('modal').showModal();
+  }
+
+  function editItem(id) {
+    var item = getData().find(function (x) { return x.id === id; });
+    if (!item) return;
+    document.getElementById('modalTajuk').textContent = 'Edit Website';
+    document.getElementById('editId').value = item.id;
+    document.getElementById('fIkon').value = item.ikon;
+    document.getElementById('fKat').value = item.kat;
+    document.getElementById('fNama').value = item.nama;
+    document.getElementById('fUrl').value = item.url;
+    document.getElementById('fDesc').value = item.desc || '';
+    document.getElementById('modal').showModal();
+  }
+
+  function simpanItem(e) {
+    e.preventDefault();
+    var list = getData();
+    var idVal = document.getElementById('editId').value;
+    var obj = {
+      id: idVal ? Number(idVal) : Date.now(),
+      ikon: document.getElementById('fIkon').value.trim() || '🌐',
+      kat: document.getElementById('fKat').value.trim() || 'Umum',
+      nama: document.getElementById('fNama').value.trim(),
+      url: document.getElementById('fUrl').value.trim(),
+      desc: document.getElementById('fDesc').value.trim()
+    };
+
+    if (idVal) {
+      list = list.map(function (x) { return x.id === obj.id ? obj : x; });
+    } else {
+      list.unshift(obj);
+    }
+    setData(list);
+    document.getElementById('modal').close();
+  }
+
+  function padamItem(id) {
+    if (!confirm('Padam website ini daripada senarai?')) return;
+    setData(getData().filter(function (x) { return x.id !== id; }));
+  }
+
+  function eksportData() {
+    var blob = new Blob([JSON.stringify(getData(), null, 2)], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'backup_website_saya.json';
+    a.click();
+  }
+
+  function importData(input) {
+    var file = input.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function (e) {
+      try {
+        var data = JSON.parse(e.target.result);
+        if (Array.isArray(data)) {
+          setData(data);
+          alert('Berjaya memulihkan ' + data.length + ' website!');
+        }
+      } catch (err) {
+        alert('Fail backup tidak sah.');
+      }
+      input.value = '';
+    };
+    reader.readAsText(file);
+  }
+
+  render();
+</script>
+</body>
+</html>
