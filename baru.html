@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Analisis Ujian Peralatan GNSS</title>
+<style>
+:root{--bg:#0e1621;--card:#162231;--card2:#1b2b3d;--line:#263447;--text:#e6edf5;--muted:#8da0b5;--acc:#2fc4b2;--acc2:#1f8f82;--ok:#4cd184;--bad:#ff7a7a;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;width:100%;overflow-x:hidden;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.bar{position:sticky;top:0;z-index:5;background:rgba(14,22,33,.95);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:10px 16px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.05rem}
+.brand i{font-style:normal;background:var(--acc);color:#06201c;border-radius:8px;padding:2px 8px}
+.brand small{display:block;font-weight:400;color:var(--muted);font-size:.72rem;line-height:1.1}
+nav{display:flex;gap:4px;margin-left:auto;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:3px}
+nav button{border:0;background:none;color:var(--muted);padding:7px 14px;border-radius:8px;font:inherit;cursor:pointer;white-space:nowrap}
+nav button.on{background:var(--acc);color:#06201c;font-weight:700}
+main{max-width:1180px;width:100%;margin:auto;padding:16px}
+section{display:none}section.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.card h2{margin:0 0 12px;font-size:.9rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+label{display:block;font-size:.72rem;color:var(--muted);margin-bottom:3px}
+input{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font:inherit}
+input:focus{outline:2px solid var(--acc);border-color:transparent}
+.top{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:12px;max-width:720px}
+.wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%}
+th,td{padding:6px;text-align:center;border-bottom:1px solid var(--line)}
+th{font-size:.7rem;color:var(--muted);font-weight:600;text-transform:uppercase;background:var(--card2)}
+td input{text-align:right;min-width:56px}
+td.v{color:var(--acc);font-variant-numeric:tabular-nums;white-space:nowrap}
+td.l,th.l{text-align:left}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+button.b{padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--text);font:inherit;cursor:pointer}
+button.b:hover{border-color:var(--acc)}
+button.p{background:var(--acc);border-color:var(--acc);color:#06201c;font-weight:700}
+button.s{padding:5px 10px;font-size:.78rem;border-radius:7px;border:1px solid var(--line);background:var(--card2);color:var(--text);cursor:pointer}
+button:disabled{opacity:.5;cursor:wait}
+#msg{margin-top:10px;font-size:.85rem;color:var(--muted)}#msg.bad{color:var(--bad)}#msg.ok{color:var(--ok)}
+.hero{display:flex;align-items:center;gap:14px;border-radius:14px;padding:14px 16px;margin-bottom:14px;border:1px solid var(--line);background:var(--card)}
+.hero .dot{width:14px;height:14px;border-radius:50%;flex-shrink:0}
+.hero.ok{border-color:var(--ok)}.hero.ok .dot{background:var(--ok)}
+.hero.bad{border-color:var(--bad)}.hero.bad .dot{background:var(--bad)}
+.hero b{font-size:1.05rem}.hero span{color:var(--muted);font-size:.85rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px}
+.m{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.m span{display:block;font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}.m b{font-size:1.25rem;color:var(--acc)}.m em{font-style:normal;color:var(--muted);font-size:.8rem}
+.seg{display:inline-flex;gap:4px;margin-bottom:10px}
+.seg button{padding:5px 12px;border-radius:8px;border:1px solid var(--line);background:none;color:var(--muted);cursor:pointer;font:inherit}
+.seg button.on{background:var(--acc2);color:#fff;border-color:var(--acc2)}
+canvas{width:100%;height:260px;display:block}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+.empty{color:var(--muted);text-align:center;padding:30px}
+
+@media(max-width:700px){
+ html,body{height:100vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+ .bar{padding:10px 12px}
+ nav{width:100%;margin-left:0}
+ nav button{flex:1;padding:8px 6px;font-size:.85rem;text-align:center}
+ main{padding:10px;padding-bottom:80px}
+ .card{padding:12px;border-radius:12px}
+ input{font-size:16px;padding:9px 8px}
+ button.b{padding:11px 12px;font-size:.9rem}
+ .btns button{flex:1 1 46%}
+ .top{grid-template-columns:1fr 1fr}
+ .top>div:first-child{grid-column:1/-1}
+ #tbl{min-width:0!important}
+ #tbl tr:first-child{display:none}
+ #tbl tr{display:grid;grid-template-columns:repeat(4,1fr);gap:8px 6px;padding:12px 0;border-bottom:1px solid var(--line);align-items:end}
+ #tbl td{display:block;border:0;padding:0;text-align:left}
+ #tbl td::before{content:attr(data-l);display:block;font-size:.65rem;color:var(--muted);margin-bottom:2px}
+ #tbl td input{min-width:0;text-align:left}
+ #tbl td:first-child{font-weight:700;color:var(--acc)}
+ canvas{height:220px}
+}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+</head>
+<body>
+<div class="bar">
+  <div class="brand"><i>GNSS</i><div>Analisis Ujian Peralatan<small>σ · 3σ · RMS cerapan</small></div></div>
+  <nav>
+    <button id="t-in" class="on" onclick="go('in')">1 · Cerapan</button>
+    <button id="t-res" onclick="go('res')">2 · Keputusan</button>
+    <button id="t-rec" onclick="go('rec')">3 · Rekod</button>
+  </nav>
+</div>
+<main>
+<section id="s-in" class="on">
+  <div class="card">
+    <h2>Maklumat stesen</h2>
+    <div class="top">
+      <div><label>Nama Stesen</label><input id="name" value="AKADEMIK HEIGHT"></div>
+      <div><label>Jumlah epok</label><input id="cnt" type="number" inputmode="numeric" min="2" max="100" value="10"></div>
+      <div><label>Epok cerapan (pilihan)</label><input id="epk" placeholder="cth 1 saat"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Data cerapan</h2>
+    <div class="wrap"><table id="tbl" style="min-width:780px"></table></div>
+    
+    <!-- Input fail tersembunyi untuk import .xlsx / .csv / .txt -->
+    <input type="file" id="dataFile" accept=".xlsx,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/plain" style="display:none" onchange="importFile(this)">
+    
+    <div class="btns">
+      <button class="b" onclick="$('dataFile').click()">📂 Import .xlsx / .csv / .txt</button>
+      <button class="b" onclick="addRow()">＋ Tambah epok</button>
+      <button class="b" onclick="fillSample()">Data contoh</button>
+      <button class="b p" id="bAn" onclick="analyse()">Analisis ▶</button>
+      <button class="b" id="bSv" onclick="save()">💾 Simpan rekod</button>
+      <button class="b p" onclick="downloadXlsx()">⬇ Muat turun Excel (.xlsx)</button>
+      <button class="b" onclick="downloadCsv()">CSV</button>
+    </div>
+    <div id="msg"></div>
+    <div class="hint" style="color:var(--muted);font-size:.75rem;margin-top:8px">
+      Menyokong fail Excel (.xlsx), .csv, dan .txt (format <code>6:26:46.39518</code>, <code>6°26'52.0523"</code>, atau fail laporan GNSS sedia ada).
+    </div>
+  </div>
+</section>
+
+<section id="s-res">
+  <div id="noRes" class="card empty">Belum ada keputusan. Isi data di tab Cerapan dan tekan <b>Analisis</b>.</div>
+  <div id="resBox" hidden>
+    <div id="hero" class="hero"><div class="dot"></div><div><b id="hTitle"></b><br><span id="hSub"></span></div></div>
+    <div class="grid" id="metrics"></div>
+    <div class="card">
+      <h2>Sisihan v(m) setiap epok</h2>
+      <div class="seg" id="seg">
+        <button data-k="lat" class="on">Latitud</button><button data-k="lon">Longitud</button><button data-k="h">Tinggi</button>
+      </div>
+      <canvas id="cv" width="1000" height="300"></canvas>
+      <div style="color:var(--muted);font-size:.75rem">Garis putus-putus = had ±3σ. Bar merah = melebihi had.</div>
+    </div>
+    <div class="card"><h2>Ringkasan (Leret ke tepi jika perlu)</h2><div class="wrap"><table id="sum" style="min-width:600px"></table></div></div>
+  </div>
+</section>
+
+<section id="s-rec">
+  <div class="card">
+    <h2>Rekod tersimpan <button class="s" onclick="loadList()" style="margin-left:8px">Muat semula</button></h2>
+    <div class="wrap"><table id="list" style="min-width:620px"></table></div>
+  </div>
+</section>
+</main>
+
+<script>
+var $ = function (id) { return document.getElementById(id); };
+var HEAD = ['No', 'Lat °', "Lat '", 'Lat "', 'v (m)', 'Long °', "Long '", 'Long "', 'v (m)', 'Tinggi (m)', 'v (m)'];
+var KEYS = ['latD', 'latM', 'latS', null, 'lonD', 'lonM', 'lonS', null, 'h', null];
+var LAB = ['Lat °', "Lat '", 'Lat "', 'v Lat (m)', 'Long °', "Long '", 'Long "', 'v Long (m)', 'Tinggi (m)', 'v Tinggi (m)'];
+var COLS = 7, cur = null, comp = 'lat';
+var DB_KEY = 'gnss_rekod_ujian_v1';
+
+function go(t) {
+  ['in', 'res', 'rec'].forEach(function (x) { $('s-' + x).classList.toggle('on', x === t); $('t-' + x).classList.toggle('on', x === t); });
+  if (t === 'res' && cur) drawChart();
+  if (t === 'rec') loadList();
+}
+function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function f(x, d) { return isFinite(x) ? Number(x).toFixed(d === undefined ? 4 : d) : '–'; }
+function msg(t, bad, ok) { $('msg').textContent = t || ''; $('msg').className = bad ? 'bad' : ok ? 'ok' : ''; }
+
+/* ---------- Enjin Pengiraan GNSS (Daripada Code.gs) ---------- */
+function sum_(a) { return a.reduce(function (s, x) { return s + x; }, 0); }
+function avg_(a) { return sum_(a) / a.length; }
+function ssq_(a) { return sum_(a.map(function (x) { return x * x; })); }
+function r_(x, d) { var m = Math.pow(10, d); return Math.round(x * m) / m; }
+function num_(x) { return typeof x === 'number' && isFinite(x); }
+function valid_(e) { return e && num_(e.latS) && num_(e.lonS) && num_(e.h); }
+
+function computeAnalysis(p) {
+  var E = (p.epochs || []).filter(valid_);
+  var n = E.length;
+  if (n < 2) throw new Error('Sila masukkan sekurang-kurangnya 2 epok cerapan yang sah.');
+  var col = function (k) { return E.map(function (e) { return Number(e[k]) || 0; }); };
+  var latS = col('latS'), lonS = col('lonS'), h = col('h');
+  var vLat = latS.map(function (s) { return r_((s - avg_(latS)) * 30, 4); });
+  var vLon = lonS.map(function (s) { return r_((s - avg_(lonS)) * 30, 4); });
+  var vH = h.map(function (x) { return x - avg_(h); });
+  var comps = { lat: vLat, lon: vLon, h: vH }, out = {
+    name: p.name || '', n: n, vLat: vLat, vLon: vLon, vH: vH,
+    sigma: {}, limit: {}, outlier: {}, rms: {}, range: {}
+  };
+  Object.keys(comps).forEach(function (k) {
+    var v = comps[k], s = Math.sqrt(ssq_(v) / (n - 1));
+    var maxAbs = Math.max.apply(null, v.map(Math.abs));
+    out.sigma[k] = s; out.limit[k] = 3 * s;
+    out.outlier[k] = maxAbs > 3 * s;
+    out.rms[k] = r_(Math.sqrt(ssq_(v) / n), 3);
+    out.range[k] = Math.max.apply(null, v) - Math.min.apply(null, v);
+  });
+  out.hasOutlier = out.outlier.lat || out.outlier.lon || out.outlier.h;
+  out.mean = {
+    lat: [avg_(col('latD')), avg_(col('latM')), avg_(latS)],
+    lon: [avg_(col('lonD')), avg_(col('lonM')), avg_(lonS)], h: avg_(h)
+  };
+  out.min = { latS: Math.min.apply(null, latS), lonS: Math.min.apply(null, lonS), h: Math.min.apply(null, h) };
+  out.max = { latS: Math.max.apply(null, latS), lonS: Math.max.apply(null, lonS), h: Math.max.apply(null, h) };
+  return out;
+}
+
+/* ---------- Pembantu Ekstrak Koordinat ---------- */
+function parseDmsStr(val) {
+  if (val === null || val === undefined) return null;
+  var s = String(val).trim();
+  var nums = s.match(/-?\d+(?:\.\d+)?/g);
+  if (nums && nums.length === 3) {
+    return [parseFloat(nums[0]), parseFloat(nums[1]), parseFloat(nums[2])];
+  }
+  return null;
+}
+
+function parseCellsRow(cells) {
+  var vals = cells.map(function (c) {
+    if (c && typeof c === 'object') {
+      if (c.result !== undefined) return c.result;
+      if (c.text !== undefined) return c.text;
+    }
+    return c;
+  });
+
+  // 1. Format laporan Excel GNSS yang dieksport (Kolum B,C,D = Lat; F,G,H = Lon; J = Tinggi)
+  if (vals.length >= 10) {
+    var b = parseFloat(vals[1]), c = parseFloat(vals[2]), d = parseFloat(vals[3]);
+    var f2 = parseFloat(vals[5]), g = parseFloat(vals[6]), h = parseFloat(vals[7]);
+    var j = parseFloat(vals[9]);
+    var firstLabel = String(vals[0] || '').toLowerCase();
+    if (isFinite(b) && isFinite(c) && isFinite(d) && isFinite(f2) && isFinite(g) && isFinite(h) && isFinite(j) &&
+        !firstLabel.includes('purata') && !firstLabel.includes('min') && !firstLabel.includes('mak')) {
+      return { latD: b, latM: c, latS: d, lonD: f2, lonM: g, lonS: h, h: j };
+    }
+  }
+
+  // 2. Format cp_ah_1.xlsx / projectsyed5.csv: [ID, "6:26:46.39518", "100:16:34.25972", 9.271]
+  if (vals.length >= 4) {
+    var latArr = parseDmsStr(vals[1]);
+    var lonArr = parseDmsStr(vals[2]);
+    var hVal = parseFloat(vals[3]);
+    if (latArr && lonArr && isFinite(hVal)) {
+      return {
+        latD: latArr[0], latM: latArr[1], latS: latArr[2],
+        lonD: lonArr[0], lonM: lonArr[1], lonS: lonArr[2],
+        h: hVal
+      };
+    }
+  }
+
+  // 3. Format 3 kolum tanpa ID: ["6:26:46.39518", "100:16:34.25972", 9.271]
+  if (vals.length >= 3) {
+    var latArr2 = parseDmsStr(vals[0]);
+    var lonArr2 = parseDmsStr(vals[1]);
+    var hVal2 = parseFloat(vals[2]);
+    if (latArr2 && lonArr2 && isFinite(hVal2)) {
+      return {
+        latD: latArr2[0], latM: latArr2[1], latS: latArr2[2],
+        lonD: lonArr2[0], lonM: lonArr2[1], lonS: lonArr2[2],
+        h: hVal2
+      };
+    }
+  }
+
+  // 4. Format 7 nombor biasa dalam satu baris
+  var rawNums = vals.join(' ').match(/-?\d+(?:\.\d+)?/g);
+  if (rawNums && rawNums.length === 7) {
+    return {
+      latD: parseFloat(rawNums[0]), latM: parseFloat(rawNums[1]), latS: parseFloat(rawNums[2]),
+      lonD: parseFloat(rawNums[3]), lonM: parseFloat(rawNums[4]), lonS: parseFloat(rawNums[5]),
+      h: parseFloat(rawNums[6])
+    };
+  }
+  return null;
+}
+
+function applyImportedData(parsed, fileName) {
+  if (parsed.length < 2) {
+    msg('Gagal import: Pastikan fail mengandungi sekurang-kurangnya 2 baris epok koordinat yang sah.', true);
+    return;
+  }
+  cur = null;
+  buildTable(parsed);
+  var cleanName = fileName.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ').trim();
+  if (cleanName && ($('name').value === 'AKADEMIK HEIGHT' || !$('name').value.trim())) {
+    $('name').value = cleanName.toUpperCase();
+  }
+  msg('Berjaya import ' + parsed.length + ' epok daripada ' + fileName + '. Tekan "Analisis ▶" untuk mengira.', false, true);
+}
+
+/* ---------- Fungsi Import Fail (.xlsx, .csv, .txt) ---------- */
+async function importFile(input) {
+  var file = input.files[0];
+  if (!file) return;
+  var ext = file.name.split('.').pop().toLowerCase();
+
+  try {
+    if (ext === 'xlsx') {
+      if (typeof ExcelJS === 'undefined') {
+        msg('Pustaka Excel masih dimuatkan. Sila tunggu sebentar dan cuba lagi.', true);
+        input.value = '';
+        return;
+      }
+      msg('Membaca fail Excel…');
+      var buf = await file.arrayBuffer();
+      var wb = new ExcelJS.Workbook();
+      await wb.xlsx.load(buf);
+      var ws = wb.worksheets[0];
+      var parsed = [];
+
+      ws.eachRow(function (row) {
+        var cells = row.values.slice(1);
+        var item = parseCellsRow(cells);
+        if (item) parsed.push(item);
+      });
+
+      applyImportedData(parsed, file.name);
+      input.value = '';
+    } else {
+      var reader = new FileReader();
+      reader.onload = function (e) {
+        var lines = e.target.result.split(/\r?\n/);
+        var parsed = [];
+        lines.forEach(function (line) {
+          if (!line.trim()) return;
+          var parts = line.includes(',') ? line.split(',') : line.trim().split(/\s+/);
+          var item = parseCellsRow(parts);
+          if (item) parsed.push(item);
+        });
+        applyImportedData(parsed, file.name);
+        input.value = '';
+      };
+      reader.onerror = function () { msg('Ralat membaca fail.', true); };
+      reader.readAsText(file, 'windows-1252');
+    }
+  } catch (err) {
+    msg('Gagal membaca fail: ' + err.message, true);
+    input.value = '';
+  }
+}
+
+function buildTable(rows) {
+  var h = '<tr>' + HEAD.map(function (t) { return '<th>' + t + '</th>'; }).join('') + '<th></th></tr>';
+  var body = rows.map(function (r, i) {
+    var c = '<td data-l="Epok">#' + (i + 1) + '</td>';
+    KEYS.forEach(function (k, j) {
+      c += k ? '<td data-l="' + esc(LAB[j]) + '"><input data-k="' + k + '" type="number" inputmode="decimal" enterkeyhint="next" step="any" value="' + (r[k] === undefined || r[k] === null ? '' : r[k]) + '"></td>' : '<td class="v" data-l="' + esc(LAB[j]) + '" id="v' + (j < 4 ? 'a' : j < 8 ? 'b' : 'c') + i + '">–</td>';
+    });
+    return '<tr>' + c + '<td data-l="Padam"><button class="s" onclick="delRow(' + i + ')">✕</button></td></tr>';
+  }).join('');
+  $('tbl').innerHTML = h + body;
+  $('cnt').value = rows.length;
+}
+function readRows() {
+  return Array.prototype.map.call($('tbl').querySelectorAll('tr'), function (tr) {
+    var o = {}, any = false;
+    tr.querySelectorAll('input').forEach(function (i) { o[i.dataset.k] = i.value === '' ? NaN : parseFloat(i.value); any = true; });
+    return any ? o : null;
+  }).filter(Boolean);
+}
+function addRow() { var r = readRows(); r.push({}); buildTable(r); }
+function delRow(i) { var r = readRows(); r.splice(i, 1); buildTable(r); }
+$('cnt').onchange = function () {
+  var n = Math.max(2, Math.min(100, +this.value || 10)), r = readRows();
+  while (r.length < n) r.push({}); r.length = n; buildTable(r);
+};
+function fillSample() {
+  var lat = [46.39518, 46.39515, 46.39519, 46.39526, 46.39529, 46.39523, 46.39523, 46.39518, 46.39524, 46.39535];
+  var lon = [34.25972, 34.2597, 34.25967, 34.25965, 34.25964, 34.25962, 34.25956, 34.2596, 34.25959, 34.25949];
+  var h = [9.271, 9.264, 9.265, 9.267, 9.261, 9.26, 9.26, 9.258, 9.261, 9.255];
+  buildTable(lat.map(function (x, i) { return { latD: 6, latM: 26, latS: x, lonD: 100, lonM: 16, lonS: lon[i], h: h[i] }; }));
+}
+function payload() {
+  var rows = readRows().map(function (r) {
+    var o = {}; Object.keys(r).forEach(function (k) { o[k] = isFinite(r[k]) ? r[k] : null; }); return o;
+  });
+  return { name: $('name').value.trim(), epk: $('epk').value.trim(), epochs: rows };
+}
+
+/* ---------- Tindakan Analisis & Storan Tempatan (Pengganti google.script.run) ---------- */
+function analyse() {
+  try {
+    var r = computeAnalysis(payload());
+    msg('');
+    show(r);
+    go('res');
+  } catch (e) {
+    msg(e.message, true);
+  }
+}
+
+function getStore() {
+  try { return JSON.parse(localStorage.getItem(DB_KEY) || '[]'); } catch (e) { return []; }
+}
+function setStore(arr) {
+  localStorage.setItem(DB_KEY, JSON.stringify(arr));
+}
+
+function save() {
+  try {
+    var p = payload();
+    var res = computeAnalysis(p);
+    var id = Math.random().toString(36).slice(2, 10);
+    var now = new Date();
+    var dt = ('0' + now.getDate()).slice(-2) + '/' + ('0' + (now.getMonth() + 1)).slice(-2) + '/' + now.getFullYear() + ' ' +
+             ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
+    var list = getStore();
+    list.unshift({
+      id: id, date: dt, name: res.name || 'TANPA NAMA', n: res.n,
+      rms: [res.rms.lat, res.rms.lon, res.rms.h],
+      status: res.hasOutlier ? 'ADA OUTLIER' : 'TIADA OUTLIER',
+      input: p
+    });
+    setStore(list);
+    msg('Rekod disimpan dalam peranti (ID ' + id + ').', false, true);
+    show(res);
+    loadList();
+  } catch (e) {
+    msg(e.message, true);
+  }
+}
+
+function show(r) {
+  cur = r; $('noRes').hidden = true; $('resBox').hidden = false;
+  r.vLat.forEach(function (v, i) {
+    if ($('va' + i)) { $('va' + i).textContent = f(v); $('vb' + i).textContent = f(r.vLon[i]); $('vc' + i).textContent = f(r.vH[i]); }
+  });
+  $('hero').className = 'hero ' + (r.hasOutlier ? 'bad' : 'ok');
+  $('hTitle').textContent = r.name + ': ' + (r.hasOutlier ? 'ADA OUTLIER' : 'TIADA OUTLIER');
+  $('hSub').textContent = r.n + ' epok · semakan pada had 3σ';
+  var ms = [['σ Latitud', f(r.sigma.lat), 'm'], ['Had 3σ', f(r.limit.lat), 'm'],
+    ['RMS Latitud', f(r.rms.lat, 3), 'm'], ['RMS Longitud', f(r.rms.lon, 3), 'm'], ['RMS Tinggi', f(r.rms.h, 3), 'm']];
+  $('metrics').innerHTML = ms.map(function (m) { return '<div class="m"><span>' + m[0] + '</span><b>' + m[1] + '</b> <em>' + m[2] + '</em></div>'; }).join('');
+  var fl = function (o) { return o ? '<b class="bad">Ada</b>' : '<b class="ok">Tiada</b>'; };
+  var row = function (n, mean, mn, mx, k) {
+    return '<tr><td class="l">' + n + '</td><td>' + mean + '</td><td>' + mn + '</td><td>' + mx + '</td><td>' + f(r.sigma[k]) + '</td><td>' + f(r.limit[k]) + '</td><td>' + f(r.range[k]) + '</td><td>' + fl(r.outlier[k]) + '</td></tr>';
+  };
+  $('sum').innerHTML = '<tr><th class="l">Komponen</th><th>Purata</th><th>Min</th><th>Maks</th><th>σ (m)</th><th>3σ (m)</th><th>Beza terbitan (m)</th><th>Outlier</th></tr>' +
+    row('Latitud (U)', f(r.mean.lat[0], 0) + '° ' + f(r.mean.lat[1], 0) + "' " + f(r.mean.lat[2], 6) + '"', f(r.min.latS, 5) + '"', f(r.max.latS, 5) + '"', 'lat') +
+    row('Longitud (T)', f(r.mean.lon[0], 0) + '° ' + f(r.mean.lon[1], 0) + "' " + f(r.mean.lon[2], 6) + '"', f(r.min.lonS, 5) + '"', f(r.max.lonS, 5) + '"', 'lon') +
+    row('Tinggi Elipsoid', f(r.mean.h, 4) + ' m', f(r.min.h, 3), f(r.max.h, 3), 'h');
+  drawChart();
+}
+
+function drawChart() {
+  if (!cur) return;
+  var c = $('cv'), dpr = window.devicePixelRatio || 1, W = c.clientWidth, H = 240;
+  if (!W) return;
+  c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
+  var g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  var v = { lat: cur.vLat, lon: cur.vLon, h: cur.vH }[comp], lim = cur.limit[comp];
+  var ext = Math.max(lim, Math.max.apply(null, v.map(Math.abs))) * 1.2 || 1;
+  g.clearRect(0, 0, W, H);
+  var mid = H / 2, sc = (H / 2 - 20) / ext, n = v.length, bw = (W - 70) / n;
+  g.font = '13px system-ui,sans-serif'; g.lineWidth = 1;
+  g.strokeStyle = '#263447'; g.beginPath(); g.moveTo(55, mid); g.lineTo(W, mid); g.stroke();
+  g.setLineDash([8, 6]); g.strokeStyle = '#ff7a7a';
+  [lim, -lim].forEach(function (y) { g.beginPath(); g.moveTo(55, mid - y * sc); g.lineTo(W, mid - y * sc); g.stroke(); });
+  g.setLineDash([]); g.fillStyle = '#8da0b5';
+  g.fillText('+3σ', 6, mid - lim * sc + 5); g.fillText('0', 36, mid + 5); g.fillText('−3σ', 6, mid + lim * sc + 5);
+  v.forEach(function (x, i) {
+    var bad = Math.abs(x) > lim;
+    g.fillStyle = bad ? '#ff7a7a' : '#2fc4b2';
+    var h = x * sc;
+    g.fillRect(62 + i * bw + bw * .15, h >= 0 ? mid - h : mid, bw * .7, Math.max(2, Math.abs(h)));
+    g.fillStyle = '#8da0b5'; g.fillText(i + 1, 62 + i * bw + bw / 2 - 4, H - 4);
+  });
+}
+$('seg').addEventListener('click', function (e) {
+  if (e.target.tagName !== 'BUTTON') return;
+  comp = e.target.dataset.k;
+  Array.prototype.forEach.call($('seg').children, function (b) { b.classList.toggle('on', b === e.target); });
+  drawChart();
+});
+
+$('tbl').addEventListener('keydown', function (e) {
+  if (e.target.tagName !== 'INPUT') return;
+  var step = { Enter: e.shiftKey ? -1 : 1, ArrowRight: 1, ArrowLeft: -1, ArrowDown: COLS, ArrowUp: -COLS }[e.key];
+  if (!step) return;
+  e.preventDefault();
+  var all = Array.prototype.slice.call($('tbl').querySelectorAll('input'));
+  var i = all.indexOf(e.target) + step;
+  if (i >= all.length && e.key === 'Enter') { addRow(); all = Array.prototype.slice.call($('tbl').querySelectorAll('input')); }
+  if (all[i]) { all[i].focus(); all[i].select(); }
+});
+$('tbl').addEventListener('focusin', function (e) { if (e.target.tagName === 'INPUT') e.target.select(); });
+$('tbl').addEventListener('input', function () { cur = null; });
+
+function csvCell(x) { x = (x === undefined || x === null || (typeof x === 'number' && !isFinite(x))) ? '' : String(x); return /[",\n;]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; }
+function downloadCsv() {
+  var rows = readRows(), L = [];
+  L.push(csvCell('ANALISIS UJIAN UTAMA PERALATAN GNSS'));
+  L.push(['Nama Stesen', $('name').value].map(csvCell).join(','));
+  L.push('');
+  L.push(['No', 'Lat deg', 'Lat min', 'Lat sec', 'v Lat (m)', 'Long deg', 'Long min', 'Long sec', 'v Long (m)', 'Tinggi (m)', 'v Tinggi (m)'].join(','));
+  var ok = cur && cur.vLat && cur.vLat.length === rows.length;
+  rows.forEach(function (r, i) {
+    L.push([i + 1, r.latD, r.latM, r.latS, ok ? cur.vLat[i] : '', r.lonD, r.lonM, r.lonS, ok ? cur.vLon[i] : '', r.h, ok ? cur.vH[i] : ''].map(csvCell).join(','));
+  });
+  L.push('');
+  if (ok) {
+    L.push(['Ringkasan', 'Latitud', 'Longitud', 'Tinggi'].join(','));
+    [['Sisihan piawai σ (m)', 'sigma'], ['Had outlier 3σ (m)', 'limit'], ['RMS cerapan (m)', 'rms'], ['Perbezaan terbitan (m)', 'range']].forEach(function (m) {
+      L.push([m[0], cur[m[1]].lat, cur[m[1]].lon, cur[m[1]].h].map(csvCell).join(','));
+    });
+    L.push(['Outlier', cur.outlier.lat ? 'ADA' : 'TIADA', cur.outlier.lon ? 'ADA' : 'TIADA', cur.outlier.h ? 'ADA' : 'TIADA'].join(','));
+  } else L.push('Nota: tekan Analisis sebelum muat turun untuk menyertakan v(m) dan ringkasan.');
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + L.join('\r\n')], { type: 'text/csv;charset=utf-8;' }));
+  a.download = 'Analisis_GNSS_' + ($('name').value.trim().replace(/[^\w-]+/g, '_') || 'stesen') + '.csv';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+}
+
+async function saveBlob(blob, name) {
+  var mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  if (mobile && window.File && navigator.canShare) {
+    try {
+      var file = new File([blob], name, { type: blob.type });
+      if (navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); return 'share'; }
+    } catch (e) { if (e && e.name === 'AbortError') return 'cancel'; }
+  }
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+  return 'download';
+}
+
+async function downloadXlsx() {
+  if (typeof ExcelJS === 'undefined') { msg('Pustaka Excel tidak dapat dimuat (perlukan internet). Guna butang CSV.', true); return; }
+  var rows = readRows().filter(function (r) { return isFinite(r.latS) && isFinite(r.lonS) && isFinite(r.h); });
+  if (rows.length < 2) { msg('Sila isi sekurang-kurangnya 2 epok yang lengkap (saat latitud, saat longitud, tinggi).', true); return; }
+  var n = rows.length, f0 = 5, l0 = 4 + n, a = l0 + 1;
+  var num = function (x) { return isFinite(x) ? x : 0; };
+  var col = function (k) { return rows.map(function (r) { return num(r[k]); }); };
+  var avg = function (x) { return x.reduce(function (s, v) { return s + v; }, 0) / x.length; };
+  var rd = function (x, d) { var m = Math.pow(10, d); return Math.round(x * m) / m; };
+  var ssq = function (x) { return x.reduce(function (s, v) { return s + v * v; }, 0); };
+  var sd = function (x) { var m = avg(x); return Math.sqrt(x.reduce(function (s, v) { return s + (v - m) * (v - m); }, 0) / (x.length - 1)); };
+  var C = { B: col('latD'), C: col('latM'), D: col('latS'), F: col('lonD'), G: col('lonM'), H: col('lonS'), J: col('h') };
+  var vLat = C.D.map(function (s) { return rd((s - avg(C.D)) * 30, 4); });
+  var vLon = C.H.map(function (s) { return rd((s - avg(C.H)) * 30, 4); });
+  var vH = C.J.map(function (x) { return x - avg(C.J); });
+  var wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('Sheet1');
+  var put = function (addr, v, fm, nf) { var c = ws.getCell(addr); c.value = fm ? { formula: fm, result: v } : v; if (nf) c.numFmt = nf; };
+  var rng = function (L) { return L + f0 + ':' + L + l0; };
+
+  put('A1', 'ANALISIS UJIAN UTAMA PERALATAN GNSS');
+  put('A2', 'Nama Stesen'); put('D2', $('name').value); put('G2', 'Epok Cerapan'); put('J2', $('epk').value);
+  put('A3', 'Nombor Cerapan'); put('B3', 'Latitud (U)'); put('F3', 'Longitud (T)'); put('J3', 'Tinggi Elipsoid (m)');
+  put('B4', '°'); put('C4', "'"); put('D4', '"'); put('E4', 'v(m)'); put('F4', '°'); put('G4', "'"); put('H4', '"'); put('I4', 'v(m)'); put('J4', 'cerapan'); put('K4', 'v (m)');
+
+  rows.forEach(function (r, i) {
+    var x = f0 + i;
+    put('A' + x, i + 1);
+    put('B' + x, num(r.latD)); put('C' + x, num(r.latM)); put('D' + x, num(r.latS), null, '0.00000');
+    put('E' + x, vLat[i], 'ROUND(((D' + x + '-$D$' + a + ')*30), 4)', '0.0000');
+    put('F' + x, num(r.lonD)); put('G' + x, num(r.lonM)); put('H' + x, num(r.lonS), null, '0.00000');
+    put('I' + x, vLon[i], 'ROUND(((H' + x + '-$H$' + a + ')*30), 4)', '0.0000');
+    put('J' + x, num(r.h), null, '0.000');
+    put('K' + x, vH[i], 'J' + x + '-$J$' + a, '0.0000');
+  });
+  var labels = ['Purata', 'Minimum', 'Maksimum'], fns = ['AVERAGE', 'MIN', 'MAX'];
+  labels.forEach(function (lb, k) {
+    put('A' + (a + k), lb);
+    Object.keys(C).forEach(function (L) {
+      var v = k === 0 ? avg(C[L]) : k === 1 ? Math.min.apply(null, C[L]) : Math.max.apply(null, C[L]);
+      put(L + (a + k), v, fns[k] + '(' + rng(L) + ')');
+    });
+  });
+  var rr = a + 3, rg = a + 4;
+  put('A' + rr, 'RMS Cerapan(m)'); put('A' + rg, 'Perbezaan Koordinat Terbitan');
+  [['B', 'E', vLat], ['F', 'I', vLon], ['J', 'K', vH]].forEach(function (t) {
+    var rn = rng(t[1]);
+    put(t[0] + rr, rd(Math.sqrt(ssq(t[2]) / n), 3), 'ROUND(SQRT(SUMSQ(' + rn + ')/COUNT(' + rn + ')),3)');
+    put(t[0] + rg, Math.max.apply(null, t[2]) - Math.min.apply(null, t[2]), 'MAX(' + rn + ')-MIN(' + rn + ')', '0.0000');
+  });
+  put('O2', 'Kiraan Sisihan Piawai (σ)'); put('O3', 'Kiraan Had Outlier (3σ)'); put('O4', 'Semakan jika terdapat outlier');
+  [['P', 'Latitud', 'E', vLat], ['Q', 'Longitud', 'I', vLon], ['R', 'Tinggi', 'K', vH]].forEach(function (t) {
+    var rn = rng(t[2]), s = Math.sqrt(ssq(t[3]) / (n - 1)), mx = Math.max(Math.max.apply(null, t[3]), -Math.min.apply(null, t[3]));
+    put(t[0] + '1', t[1]);
+    put(t[0] + '2', s, 'SQRT(SUMSQ(' + rn + ')/(COUNT(' + rn + ')-1))');
+    put(t[0] + '3', 3 * s, '3*(SQRT(SUMSQ(' + rn + ')/(COUNT(' + rn + ')-1)))');
+    put(t[0] + '4', mx > 3 * sd(t[3]) ? 'ADA OUTLIER' : 'TIADA OUTLIER',
+      'IF(MAX(MAX(' + rn + '),-MIN(' + rn + '))>3*STDEV(' + rn + '),"ADA OUTLIER","TIADA OUTLIER")');
+  });
+
+  ['A1:K1', 'A2:C2', 'D2:F2', 'G2:I2', 'J2:K2', 'A3:A4', 'B3:E3', 'F3:I3', 'J3:K3',
+    'E' + a + ':E' + (a + 2), 'I' + a + ':I' + (a + 2), 'K' + a + ':K' + (a + 2),
+    'B' + rr + ':E' + rr, 'F' + rr + ':I' + rr, 'J' + rr + ':K' + rr, 'B' + rg + ':E' + rg, 'F' + rg + ':I' + rg, 'J' + rg + ':K' + rg
+  ].forEach(function (m) { ws.mergeCells(m); });
+
+  var thin = { style: 'thin' }, border = { top: thin, left: thin, bottom: thin, right: thin };
+  var box = function (r1, c1, r2, c2) {
+    for (var r = r1; r <= r2; r++) for (var c = c1; c <= c2; c++) {
+      var ce = ws.getCell(r, c); ce.border = border; ce.font = { name: 'Aptos Narrow', size: 11 };
+    }
+  };
+  box(1, 1, rg, 11); box(1, 15, 4, 18);
+  for (var r = 1; r <= 4; r++) for (var c = 1; c <= 11; c++) ws.getCell(r, c).alignment = { horizontal: 'center', vertical: 'middle' };
+  for (var r2 = a; r2 <= a + 2; r2++) ws.getCell(r2, 1).alignment = { horizontal: 'left' };
+  ws.getCell(rr, 1).alignment = { horizontal: 'left' }; ws.getCell(rg, 1).alignment = { horizontal: 'center', wrapText: true };
+  ['B', 'F', 'J'].forEach(function (L) { ws.getCell(rr, L.charCodeAt(0) - 64).alignment = { horizontal: 'center' }; ws.getCell(rg, L.charCodeAt(0) - 64).alignment = { horizontal: 'center' }; });
+  ws.getCell('A1').font = { name: 'Aptos Narrow', size: 12, bold: true };
+  ws.getRow(3).height = 30.6;
+  var W = { A: 25.6, B: 7, C: 7, D: 11.6, E: 21.6, F: 7, G: 7, H: 13.7, I: 9.7, J: 11, K: 10, O: 28, P: 16.7, Q: 16.7, R: 16.7 };
+  Object.keys(W).forEach(function (k) { ws.getColumn(k).width = W[k]; });
+  ws.pageSetup = { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
+
+  msg('Menyediakan fail Excel…');
+  try {
+    var buf = await wb.xlsx.writeBuffer();
+    var blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    var nm = 'ANALISIS_UJIAN_PERALATAN_GNSS_' + ($('name').value.trim().replace(/[^\w-]+/g, '_') || 'stesen') + '.xlsx';
+    var how = await saveBlob(blob, nm);
+    msg(how === 'cancel' ? '' : how === 'share' ? 'Pilih "Save to Files" / Simpan untuk menyimpan fail Excel.' :
+      'Fail ' + nm + ' dimuat turun.', false, true);
+  } catch (e) { msg('Gagal menjana Excel: ' + e.message, true); }
+}
+
+function loadList() {
+  var rows = getStore();
+  $('list').innerHTML = '<tr><th class="l">Tarikh</th><th class="l">Stesen</th><th>Epok</th><th>RMS U / T / H (m)</th><th>Status</th><th></th></tr>' +
+    (rows.length ? rows.map(function (r) {
+      return '<tr><td class="l">' + esc(r.date) + '</td><td class="l">' + esc(r.name) + '</td><td>' + r.n + '</td><td>' + r.rms.join(' / ') + '</td><td>' + esc(r.status) + '</td><td>' +
+        '<button class="s" onclick="openRec(\'' + esc(r.id) + '\')">Buka</button> <button class="s" onclick="delRec(\'' + esc(r.id) + '\')">Padam</button></td></tr>';
+    }).join('') : '<tr><td class="l" colspan="6">Tiada rekod tersimpan.</td></tr>');
+}
+
+function openRec(id) {
+  var rec = getStore().find(function (x) { return x.id === id; });
+  if (!rec) { msg('Rekod tidak dijumpai.', true); return; }
+  $('name').value = rec.input.name || '';
+  if (rec.input.epk !== undefined) $('epk').value = rec.input.epk;
+  buildTable(rec.input.epochs);
+  show(computeAnalysis(rec.input));
+  go('res');
+}
+
+function delRec(id) {
+  if (!confirm('Padam rekod ini?')) return;
+  setStore(getStore().filter(function (x) { return x.id !== id; }));
+  loadList();
+}
+
+// Mulakan aplikasi dengan data contoh & muatkan rekod tersimpan
+fillSample();
+loadList();
+</script>
+</body>
+</html>
